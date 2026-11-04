@@ -20,29 +20,17 @@
       perSystem =
         {
           pkgs,
-          system,
           ...
         }:
         let
-          overlay =
-            final: prev:
-            let
-              python = prev.python315;
-            in
-            {
-              inherit python;
-            };
-          pkgs = import inputs.nixpkgs {
-            inherit system;
-            overlays = [ overlay ];
-          };
-          pype = pkgs.python.pkgs.buildPythonApplication {
+          python = pkgs.python315;
+          pype = python.pkgs.buildPythonApplication {
             pname = "pype-bin";
             version = "0.1.2";
             pyproject = true;
             src = ./.;
-            build-system = [ pkgs.python.pkgs.hatchling ];
-            dependencies = [ pkgs.python.pkgs.jinja2 ];
+            build-system = [ python.pkgs.hatchling ];
+            dependencies = [ python.pkgs.jinja2 ];
             meta.mainProgram = "pype";
           };
         in
@@ -54,7 +42,7 @@
 
           devShells.default = pkgs.mkShell {
             packages = [
-              pkgs.python
+              python
               pkgs.uv
             ];
           };
