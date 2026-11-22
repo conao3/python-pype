@@ -1,8 +1,17 @@
+import re
 import subprocess
 
 
 def assert_stdout(proc: subprocess.CompletedProcess[bytes], expected: str) -> None:
     res = proc.stdout.decode("utf-8")
+    res, count = re.subn(
+        r'^with open\("(/[^"\n]+)"\) as f:$',
+        'with open("tmp.fifo") as f:',
+        res,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    assert count == 1
     assert res.splitlines() == expected.splitlines()
 
 
