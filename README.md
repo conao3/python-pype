@@ -1,4 +1,12 @@
-# pype
+<p align="center"><img src="docs/assets/banner.png" alt="pype: Perl-style one-liners for processing text lines with Python code" width="880"></p>
+
+<p align="center"><strong>Perl-style one-liners for processing text lines with Python code</strong></p>
+
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/python-pype" alt="License"></a> <a href="https://github.com/conao3/python-pype/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-pype?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#examples">Examples</a> | <a href="#license">License</a></p>
+
+<h1>pype</h1>
 
 A Perl-like one-liner processor for Python. Write quick command-line data transformations using Python syntax with the convenience of Perl's `-n`, `-p`, and `-a` flags.
 
