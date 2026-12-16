@@ -15,7 +15,8 @@ A Perl-like one-liner processor for Python. Write quick command-line data transf
 - **Line-by-line processing** with automatic input handling
 - **Auto-split mode** for easy field extraction
 - **Flexible module imports** with aliasing support
-- **Code generation** mode for debugging and learning
+- **Direct execution** and reusable Python source generation
+- **File input and text decoding** without an extra shell command
 - Familiar interface for anyone who has used Perl one-liners
 
 ## Installation
@@ -40,35 +41,46 @@ nix profile install github:conao3/python-pype
 
 ```bash
 # Print each line with line numbers
-cat file.txt | pype -n -e 'print(NR, line)' | python
+pype --run -nl -e 'print(NR, line)' < file.txt
 
-# Convert to uppercase
-cat file.txt | pype -n -l -e 'print(line.upper())' | python
+# Convert a named file to uppercase
+pype --run --input file.txt -nlp -e 'line = line.upper()'
 
-# Extract the second field from space-separated data
-echo "a b c" | pype -n -a -e 'print(F[1])' | python
+# Extract the second field from whitespace-separated data
+printf '%s\n' 'a b c' | pype --run -na -e 'print(F[1])'
 ```
 
 ## Usage
 
 ```bash
-cat input.txt | pype [options] | python
+pype --run [options] < input.txt
+pype [options] < input.txt | python
 ```
+
+Use `--run` to execute directly or pipe the generated program to Python as before.
+The pipeline that relays stdin through a FIFO requires a POSIX system. With
+`--input FILE`, the generated program opens the named file itself and stdin
+is not read. On either path, pype executes ordinary Python code; only run code
+you trust.
 
 ### Options
 
 | Option | Description |
 |--------|-------------|
-| `-e CODE` | Execute Python code for each line |
-| `-n` | Process input line by line (like Perl's `-n`) |
-| `-l` | Automatically strip newlines from input |
+| `-e CODE [CODE ...]` | Add Python code; repeat the flag or pass multiple fragments |
+| `-n` | Run the code once per record; otherwise, run it once on the whole input |
+| `-l` | Remove one final record separator, not spaces or tabs; `-p` then prints a newline |
 | `-a` | Auto-split mode: split each line into `words` / `F` list |
-| `-F SEP` | Specify field separator for `-a` |
-| `-p` | Auto-print each line after processing (like Perl's `-p`) |
-| `-0` | Use NUL character as line separator |
+| `-F REGEX` | Split `-a` fields with a regular expression instead of whitespace; empty fields are omitted |
+| `-p` | Auto-print the result; combine with `-n` for per-record output |
+| `-0`, `--zero` | Use NUL instead of newline as the record separator |
 | `-m MODULE` | Import module (e.g., `-m json`, `-m os.path=p`, `-m pathlib[Path]`) |
 | `-M MODULE` | Import all from module (e.g., `-M pathlib`) |
-| `-c` | Print generated Python source code only (without execution) |
+| `--run` | Run the program directly instead of printing source |
+| `--input FILE` | Read data from a named file rather than stdin |
+| `--encoding NAME` | Decode input with a named text encoding; otherwise use Python's default |
+| `--errors POLICY` | Choose `strict` (default), `replace`, `ignore`, or `surrogateescape` for input decoding errors |
+| `-c` | Print reusable Python source without opening the input or running the code |
 
 ### Built-in Variables
 
@@ -76,45 +88,28 @@ cat input.txt | pype [options] | python
 |----------|-------------|
 | `line` | Current line content |
 | `L` / `_` | Alias for `line` |
-| `NR` | Line number (1-indexed, available with `-n`) |
+| `NR` | Record number (1-indexed, available with `-n`) |
 | `words` / `F` | Split fields (available with `-a`) |
+
+With `-n`, ordinary lines include their newline unless you add `-l`. NUL records
+(`-n0`) do not include the delimiter in `line`; `-n0p` writes it back when it
+was present, including for empty records. Use `-n0lp` to produce newline-separated
+output instead. Both modes process a last record without a separator.
 
 ## Examples
 
-### Basic Line Processing
-
-Print each line:
-
-```bash
-cat file.txt | pype -n -e 'print(line)' | python
-```
-
-Print with line numbers:
-
-```bash
-cat file.txt | pype -n -e 'print(NR, line)' | python
-```
-
-### Text Transformation
-
-Convert to uppercase:
-
-```bash
-cat file.txt | pype -n -l -e 'print(line.upper())' | python
-```
-
 ### Field Extraction
 
-Print the second field (space-separated):
+Use a custom separator in the legacy pipeline:
 
 ```bash
-echo "a b c" | pype -n -a -e 'print(F[1])' | python
+printf '%s\n' 'a:b:c' | pype -nlaF: -e 'print(F[1])' | python
 ```
 
-Use a custom separator:
+### Legacy File Encodings
 
 ```bash
-echo "a:b:c" | pype -n -a -F: -e 'print(F[1])' | python
+pype --run --input legacy.csv --encoding latin-1 -nlp
 ```
 
 ### Working with Modules
@@ -127,11 +122,18 @@ echo '{"a": 1}' | pype -m json -e 'print(json.loads(line))' | python
 
 ### Debugging
 
-View the generated Python code:
+Save the generated Python program and run it later with its own stdin:
 
 ```bash
-echo "hello" | pype -n -l -p -c
+pype -c -nlp -e 'line = line.upper()' > transform.py
+python transform.py < input.txt
 ```
+
+## Development
+
+With the dependencies already cached, `uv run --offline --locked pytest` runs the
+suite against the installed `pype` console script. Use `ruff check .` and
+`ruff format --check .` for linting and formatting checks.
 
 ## License
 

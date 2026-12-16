@@ -1,100 +1,83 @@
-{%- macro arg_e_body() %}
-L = line
-_ = L
-{%- if arg_e %}
-{%- for e in arg_e %}
-{{ e }}
-{%- endfor %}
-{%- endif %}
-{%- endmacro %}
-
-{%- macro arg_l_body() %}
-{%- if arg_l %}
-__ors = None
-line = line.strip()
+{%- macro imports() %}
+{%- for module in args.m or [] %}
+{%- if module.endswith(']') and '[' in module %}
+{%- set name, members = module[:-1].split('[', 1) %}
+from {{ name }} import {{ members.replace('=', ' as ') }}
 {%- else %}
-__ors = ''
-{%- endif %}
-{%- endmacro %}
-
-{%- macro arg_a_body_pre() %}
-{%- if arg_a and not arg_F %}
-__fs = None
-{%- endif %}
-{%- endmacro %}
-
-{%- macro arg_a_body() %}
-{%- if arg_a %}
-words = [e for e in __re.split(__fs or ' ', line) if e]
-F = words
-{%- endif %}
-{%- endmacro %}
-
-{%- macro arg_F_body() %}
-{%- if arg_F %}
-__fs = '{{ arg_F }}'
-{%- endif %}
-{%- endmacro %}
-
-{%- macro arg_p_body() %}
-{%- if arg_p %}
-print(line, end=__ors)
-{%- endif %}
-{%- endmacro %}
-
-{%- macro arg_m_body() %}
-{%- if arg_m %}
-{%- for m in arg_m %}
-{%- if not m.endswith(']') %}
-{%- if '=' in m %}
-{%- set m = m.replace('=', ' as ') %}
-{%- endif %}
-import {{ m }}
-{%- else %}
-{%- set m_split = m.split('[') %}
-{%- set m_body = m_split[1][:-1] %}
-{%- if '=' in m_body %}
-{%- set m_body = m_body.replace('=', ' as ') %}
-{%- endif %}
-from {{ m_split[0] }} import {{ m_body }}
+import {{ module.replace('=', ' as ') }}
 {%- endif %}
 {%- endfor %}
-{%- endif %}
-{%- endmacro %}
-
-{%- macro arg_M_body() %}
-{%- if arg_M %}
-{%- for M in arg_M %}
-from {{ M }} import *
+{%- for module in args.M or [] %}
+from {{ module }} import *
 {%- endfor %}
-{%- endif %}
 {%- endmacro %}
 
 {%- macro body() %}
-{{- arg_l_body() }}
-{{- arg_a_body_pre() }}
-{{- arg_F_body() }}
-{{- arg_a_body() }}
-{{- arg_e_body() }}
-{{- arg_p_body() }}
-{%- endmacro %}
-
-{#--#}
+{%- if args.l and not (args.n and args.zero) %}
+line = line.removesuffix({{ ('\0' if args.zero else '\n') | literal }})
+{%- endif %}
+{%- if args.a %}
+{%- if args.F is not none %}
+words = [field for field in __fs.split(line) if field]
+{%- else %}
+words = line.split()
+{%- endif %}
+F = words
+{%- endif %}
+L = line
+_ = L
+{%- for code in args.e or [] %}
+{{ code }}
+{%- endfor %}
+{%- if args.p %}
+{%- if args.l %}
+print(line)
+{%- elif args.n and args.zero %}
+print(line, end='\0' if __terminated else '')
+{%- else %}
+print(line, end='')
+{%- endif %}
+{%- endif %}
+{%- endmacro -%}
 
 # pype
+{% if args.n and args.zero -%}
+import codecs as __codecs
 
-{%- if arg_a %}
+
+def __nul_records(stream):
+    # Decode incrementally so both multibyte characters and records can span chunks.
+    decode = __codecs.getincrementaldecoder(stream.encoding)(stream.errors).decode
+    parts = []
+    while True:
+        chunk = stream.buffer.read1(65536)
+        fields = decode(chunk, final=not chunk).split('\0')
+        for field in fields[:-1]:
+            parts.append(field)
+            yield ''.join(parts), True
+            parts.clear()
+        if fields[-1]:
+            parts.append(fields[-1])
+        if not chunk:
+            if parts:
+                yield ''.join(parts), False
+            break
+
+
+{% endif -%}
+{% if args.a and args.F is not none -%}
 import re as __re
-{%- endif %}
-{{- arg_m_body() }}
-{{- arg_M_body() }}
-{##}
 
-{#--#}
-
-with open("{{ fifo_filepath }}") as f:
-    {%- if arg_n %}
-    for NR, line in enumerate({% if arg_zero %}f.read().rstrip('\0').split('\0'){% else %}f{% endif %}, start=1):
+__fs = __re.compile({{ args.F | literal }})
+{% endif -%}
+with open({{ input_path | literal if input_path is not none else '0, closefd=False' }}{% if args.encoding is not none %}, encoding={{ args.encoding | literal }}{% endif %}{% if args.errors is not none %}, errors={{ args.errors | literal }}{% endif %}{% if args.zero %}, newline=''{% endif %}) as f:
+    {{- imports() | indent(4) }}
+    {%- if args.n %}
+    {%- if args.zero %}
+    for NR, (line, __terminated) in enumerate(__nul_records(f), start=1):
+    {%- else %}
+    for NR, line in enumerate(f, start=1):
+    {%- endif %}
         {{- body() | indent(8) }}
     {%- else %}
     line = f.read()

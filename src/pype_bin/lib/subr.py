@@ -1,20 +1,13 @@
 import contextlib
 import os
 import tempfile
-import typing
+from collections.abc import Iterator
+from pathlib import Path
 
 
 @contextlib.contextmanager
-def NamedTemporaryFifo() -> typing.Generator[str, None, None]:
-    while True:
-        try:
-            filename = tempfile.mktemp()
-            os.mkfifo(filename, 0o600)
-            break
-        except FileExistsError:
-            continue
-
-    try:
-        yield filename
-    finally:
-        os.remove(filename)
+def NamedTemporaryFifo() -> Iterator[str]:
+    with tempfile.TemporaryDirectory(prefix="pype-") as directory:
+        path = str(Path(directory) / "input")
+        os.mkfifo(path, 0o600)
+        yield path
