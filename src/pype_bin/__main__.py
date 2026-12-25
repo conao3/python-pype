@@ -1,9 +1,11 @@
 import argparse
+import ast
 import io
 import os
 import pathlib
 import re
 import sys
+import warnings
 from types import CodeType
 
 import jinja2
@@ -62,6 +64,36 @@ def make_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def expression_continuation_lines(code: str) -> set[int]:
+    """Return the 1-indexed lines that start inside a multi-line expression."""
+    try:
+        with warnings.catch_warnings():
+            # Compiling the generated program reports warnings about user code.
+            warnings.simplefilter("ignore")
+            pending: list[ast.AST] = [ast.parse(code)]
+    except (SyntaxError, ValueError):
+        # Compiling the generated program reports the error.
+        return set()
+    lines: set[int] = set()
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.expr):
+            lines.update(range(node.lineno + 1, (node.end_lineno or node.lineno) + 1))
+        else:
+            pending.extend(ast.iter_child_nodes(node))
+    return lines
+
+
+def indent_code(code: str, width: int) -> str:
+    # Indentation is insignificant inside an expression, but it would change the
+    # value of a multi-line string. Split only where Python ends a physical line.
+    unindented = expression_continuation_lines(code)
+    return "\n".join(
+        line if not line or number in unindented else " " * width + line
+        for number, line in enumerate(re.split(r"\r\n|\r|\n", code), start=1)
+    )
+
+
 def render_source(args: argparse.Namespace, input_path: str | None) -> str:
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(pathlib.Path(__file__).parent),
@@ -69,6 +101,7 @@ def render_source(args: argparse.Namespace, input_path: str | None) -> str:
         keep_trailing_newline=True,
     )
     env.filters["literal"] = ascii
+    env.filters["indent_code"] = indent_code
     return env.get_template("template.py.jinja").render(
         args=args, input_path=input_path
     )

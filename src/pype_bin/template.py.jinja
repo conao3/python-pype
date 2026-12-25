@@ -12,7 +12,7 @@ from {{ module }} import *
 {%- endfor %}
 {%- endmacro %}
 
-{%- macro body() %}
+{%- macro before_code() %}
 {%- if args.l and not (args.n and args.zero) %}
 line = line.removesuffix({{ ('\0' if args.zero else '\n') | literal }})
 {%- endif %}
@@ -26,9 +26,9 @@ F = words
 {%- endif %}
 L = line
 _ = L
-{%- for code in args.e or [] %}
-{{ code }}
-{%- endfor %}
+{%- endmacro %}
+
+{%- macro after_code() %}
 {%- if args.p %}
 {%- if args.l %}
 print(line)
@@ -78,8 +78,16 @@ with open({{ input_path | literal if input_path is not none else '0, closefd=Fal
     {%- else %}
     for NR, line in enumerate(f, start=1):
     {%- endif %}
-        {{- body() | indent(8) }}
+        {{- before_code() | indent(8) }}
+        {%- if args.e %}
+{{ args.e | join('\n') | indent_code(8) }}
+        {%- endif %}
+        {{- after_code() | indent(8) }}
     {%- else %}
     line = f.read()
-    {{- body() | indent(4) }}
+    {{- before_code() | indent(4) }}
+    {%- if args.e %}
+{{ args.e | join('\n') | indent_code(4) }}
+    {%- endif %}
+    {{- after_code() | indent(4) }}
     {%- endif %}

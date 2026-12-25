@@ -314,3 +314,39 @@ def test_fifo_is_private_and_cleaned_on_exception(tmp_path, monkeypatch):
         assert fifo.stat().st_mode & 0o077 == 0
         raise RuntimeError("fixture")
     assert not fifo.parent.exists()
+
+
+MULTILINE_CODE = '''\
+if line:
+    print("""a
+  b
+
+c""", f"""d
+{line!r}
+e""", 'f\\
+g', ("h"
+"i"), sep="|")
+print("j")'''
+
+
+@pytest.mark.parametrize("flags", ["-e", "-ne", "-n0e"])
+@pytest.mark.parametrize("mode", ["pipeline", "direct"])
+def test_multiline_literals_keep_their_exact_text(pype, mode, flags):
+    proc = (
+        pipeline(pype, flags, MULTILINE_CODE, data=b"x")
+        if mode == "pipeline"
+        else invoke(pype, "--run", flags, MULTILINE_CODE, data=b"x")
+    )
+    assert proc.stdout == b"a\n  b\n\nc|d\n'x'\ne|fg|hi\nj\n"
+
+
+@pytest.mark.parametrize("char", ["\f", "\v", "\x1c", "\x85", "\u2028", "\u2029"])
+def test_unicode_line_boundaries_do_not_split_code(pype, char):
+    proc = invoke(pype, "--run", "-ne", f"print(ascii('a{char}b'))", data=b"x\n")
+    assert proc.stdout.decode() == ascii(f"a{char}b") + "\n"
+
+
+def test_block_spanning_code_fragments_can_contain_multiline_literals(pype):
+    fragments = ("for word in ('a', 'b'):", "    print(word + '''", " end''')")
+    proc = invoke(pype, "--run", "-ne", *fragments, "-p", data=b"x\n")
+    assert proc.stdout == b"a\n end\nb\n end\nx\n"
