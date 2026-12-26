@@ -144,7 +144,7 @@ def main() -> int:
     if args.a and args.F is not None:
         try:
             re.compile(args.F)
-        except re.error as exc:
+        except (OverflowError, re.error) as exc:
             parser.error(f"invalid field separator: {exc}")
 
     if args.run or args.c or args.input is not None:

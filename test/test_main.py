@@ -248,6 +248,7 @@ def test_missing_input_file_is_reported(pype, tmp_path):
     [
         (("-e", "print("), b"invalid Python code"),
         (("-a", "-F", "["), b"invalid field separator"),
+        (("-a", "-F", "a{4294967296}"), b"invalid field separator"),
         (("--encoding", "not-a-codec"), b"unknown text encoding"),
         (("--encoding", "hex"), b"unknown text encoding"),
         (("--run", "-c"), b"not allowed with argument"),
@@ -258,6 +259,7 @@ def test_argument_errors_fail_before_waiting_for_input(pype, args, message):
     assert proc.returncode == 2
     assert proc.stdout == b""
     assert message in proc.stderr
+    assert b"Traceback" not in proc.stderr
 
 
 def test_failed_user_import_does_not_leave_fifo_writer_waiting(pype):
