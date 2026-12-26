@@ -1,0 +1,40 @@
+pype-bin 0.1.2
+pype = pype_bin.__main__:main
+
+usage: pype [-h] [-e [CODE ...]] [-n] [-l] [-a] [-F REGEX] [-p] [-0]
+            [-m [MODULE ...]] [-M [MODULE ...]] [--input FILE] [--encoding NAME]
+            [--errors {strict,replace,ignore,surrogateescape}] [-c | --run]
+
+Process text with Perl-style Python one-liners.
+
+options:
+  -h, --help            show this help message and exit
+  -e [CODE ...]         add Python code
+  -n                    process one record at a time
+  -l                    chomp the input record separator
+  -a                    split each record into fields
+  -F REGEX              use a regular expression with -a
+  -p                    print the record after processing
+  -0, --zero            use NUL-separated records
+  -m [MODULE ...]       import Python modules
+  -M [MODULE ...]       import all from modules
+  --input FILE          read a file instead of stdin
+  --encoding NAME       set the input text encoding
+  --errors {strict,replace,ignore,surrogateescape}
+                        choose how to handle decoding errors (default: strict)
+  -c                    print reusable Python source only
+  --run                 execute directly without a pipe
+
+Pipe the generated program to python, or use --run to execute it here.
+
+Generated bindings: f, line, L, _; NR (-n); words, F (-a)
+pype_bin.lib exports subr
+pype_bin.__main__.compile_source(source: str, parser: argparse.ArgumentParser) -> code
+pype_bin.__main__.expression_continuation_lines(code: str) -> set[int]
+pype_bin.__main__.indent_code(code: str, width: int) -> str
+pype_bin.__main__.main() -> int
+pype_bin.__main__.make_parser() -> argparse.ArgumentParser
+pype_bin.__main__.relay_stdin(filepath: str) -> None
+pype_bin.__main__.render_source(args: argparse.Namespace, input_path: str | None) -> str
+pype_bin.__main__.write_source(source: str) -> None
+pype_bin.lib.subr.NamedTemporaryFifo() -> collections.abc.Iterator[str]

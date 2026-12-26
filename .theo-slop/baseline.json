@@ -1,0 +1,60 @@
+{
+  "base": "66fd93648987d96a463cb50201d85aca32790785",
+  "environment": "Codex Cloud Linux x86_64, CPython 3.12.14, uv 0.13.9, pytest 9.2.0",
+  "command": "uv run --locked pytest",
+  "wall_clock": "perf_counter_ns around each subprocess after uv sync --locked",
+  "runs": [
+    {
+      "seconds": 7.249609954,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 5.281647701,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 6.260890841,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 7.570464024,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 6.972120489,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 7.14894501,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 6.747647379,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 9.081683479,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 9.48434139,
+      "exit": 0,
+      "passed": 49
+    },
+    {
+      "seconds": 8.958463344,
+      "exit": 0,
+      "passed": 49
+    }
+  ],
+  "median_seconds": 7.199277482,
+  "observed_flakes": 0
+}

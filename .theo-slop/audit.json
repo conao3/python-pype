@@ -1,0 +1,50 @@
+{
+  "stage": 1,
+  "scope": [
+    "src/pype_bin/__init__.py",
+    "src/pype_bin/__main__.py",
+    "src/pype_bin/lib/__init__.py",
+    "src/pype_bin/lib/subr.py",
+    "src/pype_bin/py.types",
+    "src/pype_bin/template.py.jinja",
+    "test/test_main.py"
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "category": "bug",
+      "location": "src/pype_bin/__main__.py:144-148",
+      "title": "Oversized repeat counts bypass argument errors",
+      "evidence": "Run `.venv/bin/pype --run -a -F 'a{4294967296}' </dev/null`. CPython 3.12 raises OverflowError and exits 1 with a traceback. The handler catches only re.error. Compare with `-F '['`, which reports an invalid field separator and exits 2. Check both cases before extending the handler."
+    },
+    {
+      "id": 2,
+      "category": "coverage",
+      "location": "test/test_main.py:81-85",
+      "title": "Regex cases share an input that hides differences",
+      "evidence": "The first four patterns all see `a,,b`. A splitter that treats them all as a literal comma passes those four cases. The separate pipeline test exercises quotes and tabs. Keep the different argument spellings and try inputs with tabs, quotes and spaces after commas in direct mode."
+    },
+    {
+      "id": 3,
+      "category": "duplication",
+      "location": "test/test_main.py:33-51,174-192",
+      "title": "Pipeline command construction appears twice",
+      "evidence": "The same Bash pipefail command, interpreter and positional argument ordering occur in pipeline() and the streaming test. A shared argv builder could keep the two commands aligned. Preserve the separate Popen session and pre-EOF assertion."
+    },
+    {
+      "id": 4,
+      "category": "duplication",
+      "location": "test/test_main.py:62-66,335-339",
+      "title": "Two tests dispatch the same pair of modes",
+      "evidence": "Chomp and multiline tests both select pipeline() or invoke() with --run. A shared parametrized fixture could select the runner. Retain both modes and every flag combination."
+    }
+  ],
+  "no_findings": [
+    "tests that cannot fail",
+    "redundant wrappers",
+    "comments repeating code",
+    "dead legacy paths",
+    "fixed sleeps"
+  ],
+  "notes": "The FIFO path supports documented pipeline usage. The subprocess helpers enforce timeouts and capture output. The streaming test waits for readiness with a deadline. No victim sleeps are flagged."
+}
